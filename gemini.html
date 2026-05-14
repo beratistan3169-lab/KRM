@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Futbol Kariyer Simülatörü PRO</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+    <style>
+        :root {
+            --color-bg-main: #0f172a;
+            --color-bg-card: #1e293b;
+            --color-bg-secondary: #334155;
+            --color-text-primary: #f8fafc;
+            --color-text-secondary: #94a3b8;
+            --color-primary: #3b82f6;
+            --color-success: #22c55e;
+            --color-danger: #ef4444;
+            --color-amber: #f59e0b;
+            --color-info: #06b6d4;
+            --border-radius-lg: 16px;
+            --border-radius-md: 10px;
+            --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body { 
+            font-family: var(--font-sans); 
+            background-color: var(--color-bg-main); 
+            color: var(--color-text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        #root { 
+            width: 100%; 
+            max-width: 450px; 
+            position: relative; 
+            background: var(--color-bg-card);
+            border-radius: var(--border-radius-lg);
+            padding: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .screen { display: none; }
+        .screen.active { display: block; animation: fadeIn 0.3s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Kartlar ve Bölümler */
+        .card { background: var(--color-bg-secondary); border-radius: var(--border-radius-md); padding: 1.25rem; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.05); }
+        .section-title { font-size: 11px; color: var(--color-amber); margin-bottom: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+
+        /* İstatistikler */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .stat-box { background: rgba(15, 23, 42, 0.5); border-radius: var(--border-radius-md); padding: 12px; border: 1px solid rgba(255,255,255,0.03); }
+        .stat-label { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 4px; display: flex; align-items: center; gap: 5px; }
+        .stat-val { font-size: 22px; font-weight: 700; color: #fff; }
+        
+        .bar-wrap { background: #000; border-radius: 20px; height: 6px; margin-top: 8px; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 20px; transition: width 0.5s cubic-bezier(0.17, 0.67, 0.83, 0.67); }
+
+        /* Butonlar - Modern ve Canlı */
+        .btn { 
+            display: flex; align-items: center; justify-content: space-between; width: 100%; 
+            padding: 14px 18px; border-radius: var(--border-radius-md); border: none; 
+            background: var(--color-bg-main); color: #fff; font-size: 14px; font-weight: 600; 
+            cursor: pointer; margin-bottom: 10px; transition: all 0.2s;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.2);
+        }
+        .btn:hover { transform: translateY(-2px); filter: brightness(1.2); }
+        .btn:active { transform: translateY(0); }
+        .btn i { font-size: 18px; }
+
+        .btn-primary { background: linear-gradient(135deg, #1d4ed8, #3b82f6); }
+        .btn-success { background: linear-gradient(135deg, #15803d, #22c55e); }
+        .btn-danger { background: linear-gradient(135deg, #b91c1c, #ef4444); }
+        .btn-amber { background: linear-gradient(135deg, #b45309, #f59e0b); }
+
+        /* Navigasyon Tabları */
+        .tab-bar { display: flex; gap: 5px; margin-bottom: 20px; background: var(--color-bg-main); padding: 5px; border-radius: 12px; }
+        .tab { flex: 1; padding: 10px; font-size: 12px; border-radius: 8px; border: none; background: transparent; color: var(--color-text-secondary); cursor: pointer; text-align: center; font-weight: 600; transition: 0.2s; }
+        .tab.active { background: var(--color-bg-secondary); color: var(--color-primary); box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+
+        /* Günlük ve Diğerleri */
+        .log-area { background: #0f172a; border-radius: 8px; padding: 12px; font-size: 12px; color: #94a3b8; max-height: 150px; overflow-y: auto; border-left: 3px solid var(--color-primary); }
+        .log-entry { padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        
+        .avatar { width: 50px; height: 50px; border-radius: 12px; background: var(--color-primary); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; color: white; box-shadow: 0 0 15px rgba(59, 130, 246, 0.5); }
+        
+        input, select { background: var(--color-bg-main); border: 1px solid var(--color-bg-secondary); border-radius: 8px; color: white; padding: 12px; width: 100%; margin-bottom: 15px; outline: none; }
+        input:focus { border-color: var(--color-primary); }
+
+        .money-bar { background: linear-gradient(90deg, #1e293b, #0f172a); border-radius: 12px; padding: 15px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.05); }
+
+        .badge { font-size: 10px; padding: 3px 8px; border-radius: 6px; font-weight: 700; text-transform: uppercase; }
+        .badge-success { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+        
+        /* Modal */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(4px); display: flex; align-items: center; justify-content: center; z-index: 100; }
+        .modal { background: var(--color-bg-card); padding: 25px; border-radius: 20px; width: 85%; max-width: 350px; text-align: center; border: 1px solid var(--color-primary); }
+    </style>
+</head>
+<body>
+
+<div id="root">
+    <div id="screen-setup" class="screen active">
+        <div style="text-align:center; margin-bottom: 2rem;">
+            <div style="background: var(--color-primary); width: 70px; height: 70px; border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px; box-shadow: 0 10px 20px rgba(59, 130, 246, 0.4);">
+                <i class="ti ti-ball-football" style="font-size:40px; color:white;"></i>
+            </div>
+            <h2 style="font-size:24px;">Yeni Kariyer</h2>
+            <p style="color:var(--color-text-secondary); font-size:14px;">Efsane olma yolunda ilk adımını at.</p>
+        </div>
+        
+        <div class="card">
+            <label class="section-title">Oyuncu Bilgileri</label>
+            <input type="text" id="inp-name" placeholder="Adını Yaz..." value="Ali">
+            
+            <label class="section-title">Ülke</label>
+            <select id="inp-country">
+                <option value="🇹🇷 Türkiye">🇹🇷 Türkiye</option>
+                <option value="🇧🇷 Brezilya">🇧🇷 Brezilya</option>
+                <option value="🇦🇷 Arjantin">🇦🇷 Arjantin</option>
+                <option value="🇫🇷 Fransa">🇫🇷 Fransa</option>
+            </select>
+
+            <label class="section-title">Mevki</label>
+            <select id="inp-pos">
+                <option value="Forvet">⚽ Forvet</option>
+                <option value="Orta Saha">🎯 Orta Saha</option>
+                <option value="Defans">🛡️ Defans</option>
+                <option value="Kaleci">🧤 Kaleci</option>
+            </select>
+            
+            <button class="btn btn-primary" onclick="startGame()" style="justify-content: center; gap: 10px; margin-top: 10px;">
+                <i class="ti ti-player-play"></i> Kariyeri Başlat
+            </button>
+        </div>
+    </div>
+
+    <div id="screen-game" class="screen">
+        <div id="modal-area"></div>
+
+        <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px;">
+            <div class="avatar" id="avatar-init">AL</div>
+            <div style="flex: 1;">
+                <h2 id="ui-name" style="font-size: 18px;">Ali</h2>
+                <p id="ui-team" style="font-size: 12px; color: var(--color-text-secondary);">Serbest Oyuncu</p>
+            </div>
+            <div style="text-align: right;">
+                <div style="font-size: 10px; color: var(--color-text-secondary); font-weight: bold;">YAŞ</div>
+                <div id="ui-age" style="font-size: 20px; font-weight: 800; color: var(--color-primary);">17</div>
+            </div>
+        </div>
+
+        <div class="tab-bar">
+            <button class="tab active" onclick="switchTab('main')" id="tab-main">ANA SAYFA</button>
+            <button class="tab" onclick="switchTab('match')" id="tab-match">MAÇLAR</button>
+            <button class="tab" onclick="switchTab('market')" id="tab-market">MARKET</button>
+            <button class="tab" onclick="switchTab('career')" id="tab-career">KARİYER</button>
+        </div>
+
+        <div id="tabcontent-main">
+            <div class="money-bar">
+                <span style="color: var(--color-text-secondary); font-size: 12px; font-weight: bold;"><i class="ti ti-wallet"></i> HESAP BAKİYESİ</span>
+                <span id="ui-money" style="font-size: 20px; font-weight: 800; color: var(--color-success);">0 ₺</span>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div class="stat-label"><i class="ti ti-bolt" style="color:var(--color-primary)"></i> GÜÇ</div>
+                    <div class="stat-val" id="ui-power">10</div>
+                    <div class="bar-wrap"><div class="bar-fill" id="bar-power" style="background:var(--color-primary); width:10%;"></div></div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label"><i class="ti ti-run" style="color:var(--color-success)"></i> HIZ</div>
+                    <div class="stat-val" id="ui-speed">10</div>
+                    <div class="bar-wrap"><div class="bar-fill" id="bar-speed" style="background:var(--color-success); width:10%;"></div></div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label"><i class="ti ti-star" style="color:var(--color-amber)"></i> TEKNİK</div>
+                    <div class="stat-val" id="ui-tech">10</div>
+                    <div class="bar-wrap"><div class="bar-fill" id="bar-tech" style="background:var(--color-amber); width:10%;"></div></div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label"><i class="ti ti-heart" style="color:var(--color-danger)"></i> ENERJİ</div>
+                    <div class="stat-val" id="ui-energy">100</div>
+                    <div class="bar-wrap"><div class="bar-fill" id="bar-energy" style="background:var(--color-danger); width:100%;"></div></div>
+                </div>
+            </div>
+
+            <div class="card">
+                <label class="section-title">Gelişim Merkezi</label>
+                <button class="btn" onclick="doTrain('power')"><span><i class="ti ti-barbell"></i> Güç Antrenmanı</span> <small>-20 ⚡</small></button>
+                <button class="btn" onclick="doTrain('speed')"><span><i class="ti ti-run"></i> Hız Antrenmanı</span> <small>-20 ⚡</small></button>
+                <button class="btn" onclick="doTrain('tech')"><span><i class="ti ti-ball-football"></i> Teknik Antrenman</span> <small>-20 ⚡</small></button>
+                <button class="btn btn-success" onclick="doRest()"><i class="ti ti-zzz"></i> Dinlen (+50 Enerji)</button>
+                <button class="btn btn-amber" onclick="nextWeek()"><i class="ti ti-calendar-event"></i> Haftayı İlerlet</button>
+            </div>
+
+            <div class="log-area" id="ui-log">
+                <div class="log-entry">Futbol kariyerin bugün başlıyor!</div>
+            </div>
+        </div>
+
+        <div id="tabcontent-match" style="display:none;">
+            <div class="card" style="text-align: center;">
+                <h3 id="ui-season-big" style="font-size: 20px; color: var(--color-primary);">Sezon 1</h3>
+                <div style="display: flex; justify-content: space-around; margin-top: 15px;">
+                    <div><div class="stat-label">GOL</div><div class="stat-val" id="ui-goals">0</div></div>
+                    <div><div class="stat-label">MAÇ</div><div class="stat-val" id="ui-matches">0</div></div>
+                </div>
+            </div>
+            <button class="btn btn-primary" onclick="playMatch('league')"><span><i class="ti ti-trophy"></i> LİG MAÇINA ÇIK</span> <small>-40 ⚡</small></button>
+            <div class="card">
+                <label class="section-title">Transfer Teklifleri</label>
+                <div id="ui-offers">Fame kazandıkça teklifler gelecek...</div>
+            </div>
+        </div>
+
+        <div id="tabcontent-market" style="display:none;">
+            <div class="card">
+                <label class="section-title">Ekipman Mağazası</label>
+                <div id="shop-items"></div>
+            </div>
+        </div>
+
+        <div id="tabcontent-career" style="display:none;">
+            <div class="card">
+                <label class="section-title">Kariyer Özeti</label>
+                <div class="stats-grid">
+                    <div class="stat-box"> <div class="stat-label">TOPLAM GOL</div> <div class="stat-val" id="ui-total-goals">0</div> </div>
+                    <div class="stat-box"> <div class="stat-label">TOPLAM MAÇ</div> <div class="stat-val" id="ui-total-matches">0</div> </div>
+                </div>
+            </div>
+            <button class="btn btn-danger" onclick="confirmReset()"><i class="ti ti-trash"></i> Kariyeri Sıfırla</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// Orijinal mantık korunarak modern UI ile bağlandı
+const SHOP = [
+  { id:'boots', name:'Nitro Krampon', price:2000, stat:'speed', val:5, icon:'ti-shoe' },
+  { id:'vest', name:'Ağırlık Yeleği', price:5000, stat:'power', val:8, icon:'ti-shirt' },
+  { id:'drink', name:'Enerji İçeceği', price:500, stat:'tech', val:2, icon:'ti-bottle' }
+];
+
+const CLUBS = [
+  { name:'Mahalle Gücü', league:'Amatör', salary:500, minFame:0 },
+  { name:'Şehir Belediye', league:'3. Lig', salary:2000, minFame:15 },
+  { name:'Anadolu Kartalı', league:'Süper Lig', salary:15000, minFame:50 }
+];
+
+let p = {};
+let owned = [];
+
+function startGame() {
+    const name = document.getElementById('inp-name').value || 'Ali';
+    const country = document.getElementById('inp-country').value;
+    const pos = document.getElementById('inp-pos').value;
+    
+    p = {
+        name, country, pos,
+        power:10, speed:10, tech:10, energy:100,
+        money:0, age:17, season:1, week:1,
+        goals:0, matches:0, totalGoals:0, totalMatches:0,
+        fame:0, team:'Serbest Oyuncu', salary:0, teamIdx: -1
+    };
+    
+    document.getElementById('screen-setup').classList.remove('active');
+    document.getElementById('screen-game').classList.add('active');
+    updateUI();
+    addLog("Kariyer yolculuğun başladı!");
+}
+
+function switchTab(name) {
+    ['main','match','market','career'].forEach(t => {
+        document.getElementById('tabcontent-'+t).style.display = t === name ? 'block' : 'none';
+        document.getElementById('tab-'+t).classList.toggle('active', t === name);
+    });
+    if(name === 'match') renderOffers();
+    if(name === 'market') renderShop();
+}
+
+function updateUI() {
+    document.getElementById('avatar-init').innerText = p.name.substring(0,2).toUpperCase();
+    document.getElementById('ui-name').innerText = `${p.name} ${p.country}`;
+    document.getElementById('ui-team').innerText = `${p.pos} • ${p.team}`;
+    document.getElementById('ui-age').innerText = p.age;
+    document.getElementById('ui-money').innerText = p.money.toLocaleString() + " ₺";
+    
+    ['power','speed','tech','energy'].forEach(s => {
+        document.getElementById('ui-'+s).innerText = Math.floor(p[s]);
+        document.getElementById('bar-'+s).style.width = Math.min(100, p[s]) + "%";
+    });
+
+    document.getElementById('ui-goals').innerText = p.goals;
+    document.getElementById('ui-matches').innerText = p.matches;
+    document.getElementById('ui-total-goals').innerText = p.totalGoals;
+    document.getElementById('ui-total-matches').innerText = p.totalMatches;
+    document.getElementById('ui-season-big').innerText = `Sezon ${p.season} • Hafta ${p.week}`;
+}
+
+function doTrain(stat) {
+    if(p.energy < 20) { addLog("Çok yorgunsun!", "danger"); return; }
+    p.energy -= 20;
+    const gain = Math.floor(Math.random()*3) + 2;
+    p[stat] += gain;
+    addLog(`${stat.toUpperCase()} gelişti! +${gain}`);
+    updateUI();
+}
+
+function playMatch() {
+    if(p.energy < 40) { addLog("Maç için enerjin yok!", "danger"); return; }
+    p.energy -= 40;
+    p.matches++; p.totalMatches++;
+    const goals = Math.floor(Math.random() * (p.power + p.tech) / 15);
+    p.goals += goals; p.totalGoals += goals;
+    const kazanc = 1000 + (goals * 500);
+    p.money += kazanc;
+    p.fame += 2 + goals;
+    addLog(`Maç bitti! ${goals} gol attın. +${kazanc}₺ kazandın.`);
+    updateUI();
+}
+
+function doRest() {
+    p.energy = Math.min(100, p.energy + 50);
+    addLog("Dinlendin, enerji toplandı.");
+    updateUI();
+}
+
+function nextWeek() {
+    p.week++;
+    if(p.week > 10) { p.week = 1; p.season++; p.age++; addLog("Yeni sezon başladı!"); }
+    if(p.teamIdx !== -1) { p.money += p.salary; }
+    p.energy = Math.min(100, p.energy + 20);
+    updateUI();
+}
+
+function renderOffers() {
+    const div = document.getElementById('ui-offers');
+    const offers = CLUBS.filter(c => p.fame >= c.minFame && c.name !== p.team);
+    if(offers.length === 0) { div.innerHTML = "Henüz teklif yok."; return; }
+    div.innerHTML = offers.map((c, i) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid #334155;">
+            <div><b>${c.name}</b><br><small>${c.league}</small></div>
+            <button class="btn btn-success" style="width:auto; padding:5px 10px;" onclick="joinClub('${c.name}', ${c.salary})">İmzala</button>
+        </div>
+    `).join('');
+}
+
+function joinClub(name, salary) {
+    p.team = name;
+    p.salary = salary;
+    addLog(`${name} takımına transfer oldun!`);
+    switchTab('main');
+    updateUI();
+}
+
+function renderShop() {
+    const div = document.getElementById('shop-items');
+    div.innerHTML = SHOP.map(item => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 0;">
+            <div><i class="ti ${item.icon}"></i> ${item.name} <br><small>+${item.val} ${item.stat}</small></div>
+            <button class="btn btn-amber" style="width:auto; padding:5px 10px;" onclick="buyItem(${SHOP.indexOf(item)})">${item.price}₺</button>
+        </div>
+    `).join('');
+}
+
+function buyItem(idx) {
+    const item = SHOP[idx];
+    if(p.money < item.price) { addLog("Paran yetmiyor!"); return; }
+    p.money -= item.price;
+    p[item.stat] += item.val;
+    addLog(`${item.name} satın alındı!`);
+    updateUI();
+}
+
+function addLog(msg) {
+    const log = document.getElementById('ui-log');
+    log.innerHTML = `<div class="log-entry"><b>Hafta ${p.week}:</b> ${msg}</div>` + log.innerHTML;
+}
+
+function confirmReset() {
+    if(confirm("Tüm kariyerin silinecek, emin misin?")) location.reload();
+}
+</script>
+</body>
+</html>
